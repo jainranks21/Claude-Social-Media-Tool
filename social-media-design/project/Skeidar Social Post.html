@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Skeidar — Social Post Exploration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..700,0..100&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #f0eee9; overflow: hidden; }
+  * { box-sizing: border-box; }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="posts.jsx"></script>
+
+<script type="text/babel">
+const DEFAULTS = /*EDITMODE-BEGIN*/{
+  "headline_a_line1": "A room that",
+  "headline_a_line2": "holds you.",
+  "eyebrow_a": "Romantikk i stuen",
+  "cta_a": "Shop the look",
+  "headline_b_line1": "Slow mornings,",
+  "headline_b_line2": "softer rooms.",
+  "eyebrow_b": "Vår 2026",
+  "cta_b": "Oppdag kolleksjonen",
+  "palette_a": "cream",
+  "palette_b": "espresso"
+}/*EDITMODE-END*/;
+
+// Annotation callouts — {x, y} in 0..1 normalized over the post
+const ANNOTATIONS_A = [
+  { x: 0.04, y: 0.06, side: 'left',   num: 1, label: 'Logo lockup',            hint: 'Top-left · drop in real SKEIDAR logo (SVG, dark)' },
+  { x: 0.04, y: 0.16, side: 'left',   num: 2, label: 'Eyebrow tag',            hint: 'Small caption · 9px · letter-spaced' },
+  { x: 0.25, y: 0.50, side: 'left',   num: 3, label: 'Headline',               hint: 'Fraunces serif · 2 lines · italic accent = line 2' },
+  { x: 0.75, y: 0.35, side: 'right',  num: 4, label: 'Product / room photo',  hint: 'Right half · 540×1080 @2x · styled lifestyle shot' },
+  { x: 0.82, y: 0.92, side: 'right',  num: 5, label: 'Photo caption strip',   hint: 'Product name · arrow · overlay on photo' },
+  { x: 0.15, y: 0.92, side: 'left',   num: 6, label: 'CTA + URL',              hint: '"Shop the look" · skeidar.no' },
+  { x: 0.42, y: 0.92, side: 'bottom', num: 7, label: 'Edition stamp',          hint: 'Issue / season · monospace' },
+];
+const ANNOTATIONS_B = [
+  { x: 0.12, y: 0.06, side: 'left',   num: 1, label: 'Logo lockup',            hint: 'Top-left · white wordmark on photo' },
+  { x: 0.88, y: 0.06, side: 'right',  num: 2, label: 'Season tag',             hint: 'Outlined pill · "Vår 2026"' },
+  { x: 0.50, y: 0.32, side: 'top',    num: 3, label: 'Product / lifestyle photo', hint: 'Full-bleed 1080×1080 · darker shot works best · subtle gradient overlay' },
+  { x: 0.28, y: 0.78, side: 'left',   num: 4, label: 'Headline card',          hint: 'Cream card · Fraunces serif · 2 lines' },
+  { x: 0.32, y: 0.94, side: 'bottom', num: 5, label: 'CTA',                    hint: '"Oppdag kolleksjonen" + rule · uppercase' },
+  { x: 0.90, y: 0.88, side: 'right',  num: 6, label: 'Issue stamp',            hint: 'Numbered · italic serif · "VÅR 26" below' },
+];
+
+const PALETTES_A = {
+  cream:    { bg: '#f4efe8', ink: '#1a1815', accent: '#b86b4a', muted: '#8a8278' },
+  sage:     { bg: '#e8ebe2', ink: '#2a2e24', accent: '#6b7a52', muted: '#7a8070' },
+  charcoal: { bg: '#1f1d1a', ink: '#f0e6d6', accent: '#d9a679', muted: '#8a8278' },
+  blush:    { bg: '#f0e4de', ink: '#3a2a26', accent: '#a85848', muted: '#8a6e66' },
+};
+const PALETTES_B = {
+  espresso: { bg: '#2a2420', card: '#f0e6d6', ink: '#2a2420', accent: '#7a8468', muted: '#6a5c48' },
+  forest:   { bg: '#2a3028', card: '#ebe0cc', ink: '#2a3028', accent: '#b86b4a', muted: '#6a5c48' },
+  cream:    { bg: '#e8ddd0', card: '#2a2420', ink: '#f0e6d6', accent: '#d9a679', muted: '#a89a82' },
+  slate:    { bg: '#3a3e3e', card: '#e8e2d8', ink: '#2a2e2e', accent: '#8a9474', muted: '#6a6c68' },
+};
+
+function App() {
+  const [state, setState] = React.useState(DEFAULTS);
+  const [tweaksOn, setTweaksOn] = React.useState(false);
+
+  // Tweaks protocol
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const d = e.data || {};
+      if (d.type === '__activate_edit_mode') setTweaksOn(true);
+      if (d.type === '__deactivate_edit_mode') setTweaksOn(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const update = (patch) => {
+    setState((s) => ({ ...s, ...patch }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: patch }, '*');
+  };
+
+  const palA = PALETTES_A[state.palette_a] || PALETTES_A.cream;
+  const palB = PALETTES_B[state.palette_b] || PALETTES_B.espresso;
+
+  return (
+    <>
+      <DesignCanvas>
+        <DCSection
+          title="Instagram feed · 1:1 — Room inspiration"
+          subtitle="Two directions. Toggle annotations on the right to see exactly where logo, product photo, headline, and CTA sit."
+          gap={72}
+        >
+          <DCArtboard label="A — Editorial minimal / type-led" width={POST_SIZE} height={POST_SIZE}>
+            <PostEditorial
+              headline={[state.headline_a_line1, state.headline_a_line2]}
+              eyebrow={state.eyebrow_a}
+              cta={state.cta_a}
+              palette={palA}
+            />
+          </DCArtboard>
+
+          <DCArtboard label="B — Warm hygge / photo-forward" width={POST_SIZE} height={POST_SIZE}>
+            <PostHygge
+              headline={[state.headline_b_line1, state.headline_b_line2]}
+              eyebrow={state.eyebrow_b}
+              cta={state.cta_b}
+              palette={palB}
+            />
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection
+          title="Element placement · annotated"
+          subtitle="Where each piece goes: logo, product photo, headline, CTA, supporting details. Same layouts as above — just labeled."
+          gap={120}
+        >
+          <AnnotatedPost
+            label="A — Editorial minimal"
+            size={POST_SIZE}
+            annotations={ANNOTATIONS_A}
+          >
+            <PostEditorial
+              headline={[state.headline_a_line1, state.headline_a_line2]}
+              eyebrow={state.eyebrow_a}
+              cta={state.cta_a}
+              palette={palA}
+            />
+          </AnnotatedPost>
+
+          <AnnotatedPost
+            label="B — Warm hygge"
+            size={POST_SIZE}
+            annotations={ANNOTATIONS_B}
+          >
+            <PostHygge
+              headline={[state.headline_b_line1, state.headline_b_line2]}
+              eyebrow={state.eyebrow_b}
+              cta={state.cta_b}
+              palette={palB}
+            />
+          </AnnotatedPost>
+        </DCSection>
+
+        <DCSection
+          title="Context preview · feed mockup"
+          subtitle="How each post reads in a phone feed."
+          gap={48}
+        >
+          <DCArtboard label="A in feed" width={320} height={560}>
+            <FeedPreview>
+              <PostEditorial
+                headline={[state.headline_a_line1, state.headline_a_line2]}
+                eyebrow={state.eyebrow_a}
+                cta={state.cta_a}
+                palette={palA}
+              />
+            </FeedPreview>
+          </DCArtboard>
+          <DCArtboard label="B in feed" width={320} height={560}>
+            <FeedPreview>
+              <PostHygge
+                headline={[state.headline_b_line1, state.headline_b_line2]}
+                eyebrow={state.eyebrow_b}
+                cta={state.cta_b}
+                palette={palB}
+              />
+            </FeedPreview>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+
+      {tweaksOn && <TweaksPanel state={state} update={update} />}
+    </>
+  );
+}
+
+// ─── Annotated post — wraps a post with numbered callouts ──────
+function AnnotatedPost({ label, size, annotations, children }) {
+  const PAD = 100; // space around post for callouts
+  const W = size + PAD * 2;
+  const H = size + PAD * 2;
+
+  return (
+    <div style={{ position: 'relative', width: W, flexShrink: 0 }}>
+      {label && (
+        <div style={{
+          position: 'absolute', top: 0, left: PAD,
+          fontSize: 12, fontWeight: 500, color: 'rgba(60,50,40,0.7)',
+          marginBottom: 8,
+        }}>{label}</div>
+      )}
+      <div style={{ position: 'relative', width: W, height: H, marginTop: 24 }}>
+        {/* Post itself, inset by PAD */}
+        <div style={{
+          position: 'absolute', top: PAD, left: PAD,
+          width: size, height: size,
+          boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06)',
+          overflow: 'hidden',
+        }}>
+          {children}
+        </div>
+
+        {/* SVG leader lines */}
+        <svg style={{
+          position: 'absolute', inset: 0, width: '100%', height: '100%',
+          pointerEvents: 'none',
+        }}>
+          {annotations.map((a, i) => {
+            const tx = PAD + a.x * size;
+            const ty = PAD + a.y * size;
+            let lx = tx, ly = ty;
+            if (a.side === 'left')   { lx = PAD - 12; ly = ty; }
+            if (a.side === 'right')  { lx = PAD + size + 12; ly = ty; }
+            if (a.side === 'top')    { lx = tx; ly = PAD - 12; }
+            if (a.side === 'bottom') { lx = tx; ly = PAD + size + 12; }
+            return (
+              <g key={i}>
+                <line x1={tx} y1={ty} x2={lx} y2={ly}
+                  stroke="#b86b4a" strokeWidth="1" strokeDasharray="3 3" opacity="0.7"/>
+                <circle cx={tx} cy={ty} r="4" fill="#b86b4a"/>
+                <circle cx={tx} cy={ty} r="2" fill="#fff"/>
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Callout chips */}
+        {annotations.map((a, i) => {
+          const tx = PAD + a.x * size;
+          const ty = PAD + a.y * size;
+          let style = {};
+          if (a.side === 'left')   style = { right: W - PAD + 18, top: ty, transform: 'translateY(-50%)', textAlign: 'right' };
+          if (a.side === 'right')  style = { left: PAD + size + 18, top: ty, transform: 'translateY(-50%)' };
+          if (a.side === 'top')    style = { left: tx, top: 6, transform: 'translateX(-50%)', textAlign: 'center' };
+          if (a.side === 'bottom') style = { left: tx, top: PAD + size + 18, transform: 'translateX(-50%)', textAlign: 'center' };
+          return (
+            <div key={i} style={{
+              position: 'absolute', ...style,
+              width: 150,
+              fontFamily: 'Inter, system-ui, sans-serif',
+              pointerEvents: 'none',
+            }}>
+              <div style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                fontSize: 10, fontWeight: 600, color: '#1a1815',
+                justifyContent: a.side === 'left' ? 'flex-end' : 'flex-start',
+                width: '100%',
+                flexDirection: a.side === 'left' ? 'row-reverse' : 'row',
+              }}>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  width: 16, height: 16, borderRadius: '50%',
+                  background: '#b86b4a', color: '#fff',
+                  fontSize: 9, fontWeight: 700,
+                  flexShrink: 0,
+                }}>{a.num}</span>
+                <span>{a.label}</span>
+              </div>
+              <div style={{
+                fontSize: 9, color: 'rgba(60,50,40,0.65)',
+                marginTop: 3, lineHeight: 1.35,
+                letterSpacing: 0.1,
+              }}>{a.hint}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── Feed preview chrome ───────────────────────────────────────
+function FeedPreview({ children }) {
+  return (
+    <div style={{
+      width: '100%', height: '100%', background: '#fff',
+      fontFamily: 'Inter, system-ui, sans-serif',
+      display: 'flex', flexDirection: 'column',
+    }}>
+      {/* profile row */}
+      <div style={{
+        padding: '10px 12px',
+        display: 'flex', alignItems: 'center', gap: 10,
+        borderBottom: '1px solid #f0f0f0',
+      }}>
+        <div style={{
+          width: 32, height: 32, borderRadius: '50%',
+          background: 'linear-gradient(135deg, #d8c8b4, #b86b4a)',
+          border: '2px solid #fff',
+          boxShadow: '0 0 0 1.5px #e8a78a',
+        }} />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#111' }}>skeidarnorge</div>
+          <div style={{ fontSize: 10, color: '#888' }}>Oslo, Norge</div>
+        </div>
+        <div style={{ fontSize: 14, color: '#666', letterSpacing: 2, marginBottom: 4 }}>···</div>
+      </div>
+      {/* image — 1:1 so height = width of container */}
+      <div style={{ width: '100%', aspectRatio: '1 / 1', overflow: 'hidden', position: 'relative' }}>
+        <div style={{
+          position: 'absolute', top: 0, left: 0,
+          transform: `scale(${320/POST_SIZE})`,
+          transformOrigin: 'top left',
+          width: POST_SIZE, height: POST_SIZE,
+        }}>
+          {children}
+        </div>
+      </div>
+      {/* actions */}
+      <div style={{
+        padding: '10px 12px', display: 'flex', gap: 14,
+        fontSize: 18, color: '#111',
+      }}>
+        <span>♡</span><span>◯</span><span>↗</span>
+        <span style={{ marginLeft: 'auto' }}>⧈</span>
+      </div>
+      <div style={{ padding: '0 12px 10px', fontSize: 11, color: '#111' }}>
+        <div style={{ fontWeight: 600, marginBottom: 2 }}>2 486 liker dette</div>
+        <div style={{ color: '#444', lineHeight: 1.4 }}>
+          <b>skeidarnorge</b> Et hjem som omfavner deg. Oppdag vår nye vårkolleksjon...
+        </div>
+        <div style={{ color: '#888', marginTop: 4, fontSize: 10 }}>3 TIMER SIDEN</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Tweaks panel ──────────────────────────────────────────────
+function TweaksPanel({ state, update }) {
+  const Field = ({ label, children }) => (
+    <label style={{ display: 'block', marginBottom: 10 }}>
+      <div style={{
+        fontSize: 9, letterSpacing: 1.2, textTransform: 'uppercase',
+        color: '#888', marginBottom: 4, fontWeight: 600,
+      }}>{label}</div>
+      {children}
+    </label>
+  );
+  const inputStyle = {
+    width: '100%', padding: '6px 8px', fontSize: 12,
+    border: '1px solid #ddd', borderRadius: 4,
+    fontFamily: 'Inter, sans-serif', background: '#fff',
+    boxSizing: 'border-box',
+  };
+  const Swatch = ({ pal, active, onClick }) => (
+    <button onClick={onClick} style={{
+      width: 28, height: 28, borderRadius: 4, cursor: 'pointer',
+      border: active ? '2px solid #111' : '1px solid #ccc',
+      padding: 0, overflow: 'hidden', background: pal.bg || pal.card,
+      position: 'relative',
+    }}>
+      <div style={{
+        position: 'absolute', right: 0, top: 0, bottom: 0, width: '40%',
+        background: pal.ink || pal.accent,
+      }}/>
+    </button>
+  );
+
+  return (
+    <div style={{
+      position: 'fixed', right: 16, bottom: 16, width: 280,
+      background: '#fff', borderRadius: 8,
+      boxShadow: '0 8px 32px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.1)',
+      fontFamily: 'Inter, system-ui, sans-serif',
+      fontSize: 12, color: '#222',
+      zIndex: 1000, overflow: 'hidden',
+      maxHeight: 'calc(100vh - 32px)', overflowY: 'auto',
+    }}>
+      <div style={{
+        padding: '10px 14px', borderBottom: '1px solid #eee',
+        fontSize: 11, fontWeight: 700, letterSpacing: 1,
+        textTransform: 'uppercase', color: '#111',
+      }}>Tweaks</div>
+      <div style={{ padding: 14 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 8, color: '#111' }}>Variation A — Editorial</div>
+        <Field label="Headline line 1">
+          <input style={inputStyle} value={state.headline_a_line1}
+            onChange={(e) => update({ headline_a_line1: e.target.value })} />
+        </Field>
+        <Field label="Headline line 2 (italic accent)">
+          <input style={inputStyle} value={state.headline_a_line2}
+            onChange={(e) => update({ headline_a_line2: e.target.value })} />
+        </Field>
+        <Field label="Eyebrow">
+          <input style={inputStyle} value={state.eyebrow_a}
+            onChange={(e) => update({ eyebrow_a: e.target.value })} />
+        </Field>
+        <Field label="CTA">
+          <input style={inputStyle} value={state.cta_a}
+            onChange={(e) => update({ cta_a: e.target.value })} />
+        </Field>
+        <Field label="Palette">
+          <div style={{ display: 'flex', gap: 6 }}>
+            {Object.entries(PALETTES_A).map(([k, pal]) => (
+              <Swatch key={k} pal={pal} active={state.palette_a === k}
+                onClick={() => update({ palette_a: k })} />
+            ))}
+          </div>
+        </Field>
+
+        <div style={{ height: 1, background: '#eee', margin: '14px 0' }} />
+
+        <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 8, color: '#111' }}>Variation B — Hygge</div>
+        <Field label="Headline line 1">
+          <input style={inputStyle} value={state.headline_b_line1}
+            onChange={(e) => update({ headline_b_line1: e.target.value })} />
+        </Field>
+        <Field label="Headline line 2 (italic accent)">
+          <input style={inputStyle} value={state.headline_b_line2}
+            onChange={(e) => update({ headline_b_line2: e.target.value })} />
+        </Field>
+        <Field label="Eyebrow tag">
+          <input style={inputStyle} value={state.eyebrow_b}
+            onChange={(e) => update({ eyebrow_b: e.target.value })} />
+        </Field>
+        <Field label="CTA">
+          <input style={inputStyle} value={state.cta_b}
+            onChange={(e) => update({ cta_b: e.target.value })} />
+        </Field>
+        <Field label="Palette">
+          <div style={{ display: 'flex', gap: 6 }}>
+            {Object.entries(PALETTES_B).map(([k, pal]) => (
+              <Swatch key={k} pal={pal} active={state.palette_b === k}
+                onClick={() => update({ palette_b: k })} />
+            ))}
+          </div>
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
